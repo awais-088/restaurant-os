@@ -8,29 +8,34 @@ type MobileMenuProps = {
   whatsapp?: string;
 };
 
-export default function MobileMenu({
-  restaurantName,
-  whatsapp,
-}: MobileMenuProps) {
+const navigation = [
+  { label: "Home", href: "/" },
+  { label: "Our Menu", href: "/menu" },
+  { label: "Our Story", href: "/about" },
+  { label: "Gallery", href: "/gallery" },
+  { label: "Contact", href: "/contact" },
+];
+
+export default function MobileMenu({ restaurantName }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
 
-  const closeMenu = () => {
-    setOpen(false);
-  };
+  const closeMenu = () => setOpen(false);
 
   return (
     <div className="lg:hidden">
+      {/* MENU TOGGLE */}
+
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-label={open ? "Close navigation" : "Open navigation"}
         aria-expanded={open}
-        className="flex size-11 items-center justify-center rounded-full border border-white/10 text-brand-ivory"
+        className="relative z-[60] flex size-11 items-center justify-center rounded-full border border-white/10 text-brand-ivory transition duration-300 hover:border-brand-gold/50 hover:text-brand-gold"
       >
         {open ? (
           <svg
-            width="20"
-            height="20"
+            width="21"
+            height="21"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -40,8 +45,8 @@ export default function MobileMenu({
           </svg>
         ) : (
           <svg
-            width="20"
-            height="20"
+            width="21"
+            height="21"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -52,72 +57,73 @@ export default function MobileMenu({
         )}
       </button>
 
-      {open && (
-        <div className="fixed inset-x-0 top-[76px] border-b border-white/5 bg-brand-bg px-5 pb-8 pt-6 shadow-2xl">
-          <div className="flex flex-col">
-            <div className="mb-6 border-b border-white/5 pb-5">
-              <p className="font-display text-2xl text-brand-ivory">
-                {restaurantName}
-              </p>
+      {/* MOBILE NAVIGATION */}
 
-              <p className="mt-1 text-xs uppercase tracking-[0.2em] text-brand-muted">
-                A taste worth gathering for
-              </p>
-            </div>
+      <div
+        className={`fixed inset-x-0 top-[76px] z-50 border-b border-white/10 bg-[#090909] px-6 shadow-2xl transition-all duration-300 ${
+          open
+            ? "visible translate-y-0 opacity-100"
+            : "invisible -translate-y-3 opacity-0 pointer-events-none"
+        }`}
+      >
+        <div className="mx-auto max-w-lg py-7">
+          {/* BRAND */}
 
-            <Link
-              href="/"
-              onClick={closeMenu}
-              className="border-b border-white/5 py-4 text-base text-brand-ivory"
-            >
-              Home
-            </Link>
+          <div className="mb-6 border-b border-white/10 pb-6">
+            <p className="font-display text-2xl text-brand-ivory">
+              {restaurantName}
+            </p>
 
-            <Link
-              href="/menu"
-              onClick={closeMenu}
-              className="border-b border-white/5 py-4 text-base text-brand-ivory"
-            >
-              Menu
-            </Link>
-
-            <Link
-              href="/about"
-              onClick={closeMenu}
-              className="border-b border-white/5 py-4 text-base text-brand-ivory"
-            >
-              Our Story
-            </Link>
-
-            <Link
-              href="/gallery"
-              onClick={closeMenu}
-              className="border-b border-white/5 py-4 text-base text-brand-ivory"
-            >
-              Gallery
-            </Link>
-
-            <Link
-              href="/contact"
-              onClick={closeMenu}
-              className="border-b border-white/5 py-4 text-base text-brand-ivory"
-            >
-              Contact
-            </Link>
-
-            {whatsapp && (
-              <a
-                href={`https://wa.me/${whatsapp}`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={closeMenu}
-                className="mt-6 flex min-h-12 items-center justify-center rounded-full bg-brand-gold px-6 text-sm font-bold text-brand-bg"
-              >
-                Order on WhatsApp
-              </a>
-            )}
+            <p className="mt-2 text-[9px] uppercase tracking-[0.3em] text-brand-gold">
+              A Taste Worth Gathering For
+            </p>
           </div>
+
+          {/* LINKS */}
+
+          <nav className="flex flex-col">
+            {navigation.map((item, index) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={closeMenu}
+                style={{
+                  transitionDelay: open ? `${index * 45}ms` : "0ms",
+                }}
+                className={`flex items-center justify-between border-b border-white/5 py-4 text-sm transition duration-300 hover:translate-x-1 hover:text-brand-gold ${
+                  open
+                    ? "translate-x-0 opacity-100"
+                    : "-translate-x-3 opacity-0"
+                }`}
+              >
+                <span className="text-brand-ivory">{item.label}</span>
+
+                <span className="text-brand-gold">→</span>
+              </Link>
+            ))}
+          </nav>
+
+          {/* MENU CTA */}
+
+          <Link
+            href="/menu"
+            onClick={closeMenu}
+            className="mt-7 flex min-h-12 items-center justify-center rounded-full bg-brand-gold text-xs font-bold uppercase tracking-[0.15em] text-brand-bg transition hover:bg-brand-gold-light active:scale-95"
+          >
+            Explore Our Menu →
+          </Link>
         </div>
+      </div>
+
+      {/* BACKDROP */}
+
+      {open && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={closeMenu}
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        />
       )}
     </div>
   );

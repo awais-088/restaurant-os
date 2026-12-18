@@ -49,17 +49,8 @@ export default function Hero({ restaurant }: HeroProps) {
           </p>
 
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <Button href="/menu">Explore Our Menu</Button>
-
-            <Button
-              href={
-                restaurant.whatsapp
-                  ? `https://wa.me/${restaurant.whatsapp.replace(/\D/g, "")}`
-                  : "/contact"
-              }
-              variant="secondary"
-            >
-              Order on WhatsApp
+            <Button href="/menu" className="px-9 py-4">
+              Explore Our Menu →
             </Button>
           </div>
 
