@@ -144,6 +144,38 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     });
   };
 
+  // Increase quantity
+  const increaseQuantity = (itemId: string) => {
+    setCart((current) =>
+      current.map((item) =>
+        item.id === itemId ? { ...item, quantity: item.quantity + 1 } : item,
+      ),
+    );
+  };
+
+  // Decrease quantity
+  const decreaseQuantity = (itemId: string) => {
+    setCart((current) =>
+      current.flatMap((item) => {
+        if (item.id !== itemId) return [item];
+
+        if (item.quantity <= 1) return [];
+
+        return [
+          {
+            ...item,
+            quantity: item.quantity - 1,
+          },
+        ];
+      }),
+    );
+  };
+
+  // Remove item completely
+  const removeItem = (itemId: string) => {
+    setCart((current) => current.filter((item) => item.id !== itemId));
+  };
+
   if (loading) {
     return (
       <div className="py-20">
@@ -177,7 +209,13 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     <>
       <MenuGrid categories={categories} items={items} onAdd={addToCart} />
 
-      <OrderCart items={cart} whatsapp={whatsapp} />
+      <OrderCart
+        items={cart}
+        whatsapp={whatsapp}
+        onIncrease={increaseQuantity}
+        onDecrease={decreaseQuantity}
+        onRemove={removeItem}
+      />
     </>
   );
 }

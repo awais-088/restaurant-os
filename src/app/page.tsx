@@ -12,11 +12,13 @@ import ReviewsPreview from "@/components/website/ReviewsPreview";
 import Location from "@/components/website/Location";
 
 import { musaRestaurant } from "@/data/restaurant";
-import { featuredDishes, reviews } from "@/data/home";
+import { reviews } from "@/data/home";
 
 import { connectDB } from "@/lib/mongodb";
+
 import Deal from "@/models/Deal";
 import Gallery from "@/models/Gallery";
+import MenuItem from "@/models/MenuItem";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,7 @@ export default async function Home() {
 
   await connectDB();
 
-  const [deal, gallery] = await Promise.all([
+  const [deal, gallery, featuredDishData] = await Promise.all([
     Deal.findOne({
       isActive: true,
     })
@@ -43,6 +45,18 @@ export default async function Home() {
         createdAt: -1,
       })
       .limit(4)
+      .lean(),
+
+    MenuItem.find({
+      isAvailable: true,
+      isFeatured: true,
+    })
+      .populate("category", "name")
+      .sort({
+        sortOrder: 1,
+        createdAt: -1,
+      })
+      .limit(3)
       .lean(),
   ]);
 
@@ -65,6 +79,21 @@ export default async function Home() {
     category: item.category,
     image: item.image,
   }));
+
+  const featuredDishes = featuredDishData.map((dish) => {
+    const category = dish.category as unknown as {
+      name?: string;
+    } | null;
+
+    return {
+      id: dish._id.toString(),
+      name: dish.name,
+      category: category?.name || "Signature",
+      description: dish.description || "",
+      image: dish.image || "",
+      featured: dish.isFeatured,
+    };
+  });
 
   return (
     <>
