@@ -53,8 +53,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await createAdminSession(admin._id.toString());
-
+    await createAdminSession(admin._id.toString(), admin.role);
     return NextResponse.json({
       success: true,
       message: "Login successful.",

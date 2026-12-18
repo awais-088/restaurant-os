@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
+
 import { requireAdmin } from "@/lib/auth";
 import { connectDB } from "@/lib/mongodb";
 import MenuItem from "@/models/MenuItem";
 import MenuCategory from "@/models/MenuCategory";
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
 
 function createSlug(value: string) {
   return value
@@ -12,12 +17,78 @@ function createSlug(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
-
-type RouteContext = {
-  params: Promise<{
-    id: string;
-  }>;
+type MenuVariationInput = {
+  name: string;
+  price: number;
+  sortOrder: number;
 };
+
+type VariationValidation =
+  | {
+      valid: true;
+      variations: MenuVariationInput[];
+    }
+  | {
+      valid: false;
+      message: string;
+    };
+
+function validateVariations(value: unknown): VariationValidation {
+  if (value === undefined) {
+    return {
+      valid: true,
+      variations: [],
+    };
+  }
+
+  if (!Array.isArray(value)) {
+    return {
+      valid: false,
+      message: "Invalid variations.",
+    };
+  }
+
+  const names = new Set<string>();
+  const variations: MenuVariationInput[] = [];
+
+  for (let index = 0; index < value.length; index++) {
+    const variation = value[index];
+
+    const name =
+      typeof variation?.name === "string" ? variation.name.trim() : "";
+
+    const price = Number(variation?.price);
+
+    if (!name || !Number.isFinite(price) || price < 0) {
+      return {
+        valid: false,
+        message: `Please enter a valid name and price for variation ${index + 1}.`,
+      };
+    }
+
+    const normalizedName = name.toLowerCase();
+
+    if (names.has(normalizedName)) {
+      return {
+        valid: false,
+        message: `Duplicate variation name: ${name}.`,
+      };
+    }
+
+    names.add(normalizedName);
+
+    variations.push({
+      name,
+      price,
+      sortOrder: index + 1,
+    });
+  }
+
+  return {
+    valid: true,
+    variations,
+  };
+}
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
@@ -28,13 +99,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid menu item ID.",
-        },
-        {
-          status: 400,
-        },
+        { success: false, message: "Invalid menu item ID." },
+        { status: 400 },
       );
     }
 
@@ -48,29 +114,28 @@ export async function PATCH(request: Request, context: RouteContext) {
       image,
       isAvailable,
       isFeatured,
+      variations: rawVariations,
     } = body;
 
-    if (!name || !categoryId || price === undefined) {
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      !categoryId ||
+      price === undefined
+    ) {
       return NextResponse.json(
         {
           success: false,
           message: "Name, category and price are required.",
         },
-        {
-          status: 400,
-        },
+        { status: 400 },
       );
     }
 
     if (!mongoose.Types.ObjectId.isValid(categoryId)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid category.",
-        },
-        {
-          status: 400,
-        },
+        { success: false, message: "Invalid category." },
+        { status: 400 },
       );
     }
 
@@ -78,13 +143,17 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!Number.isFinite(numericPrice) || numericPrice < 0) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Price must be a valid positive number.",
-        },
-        {
-          status: 400,
-        },
+        { success: false, message: "Please enter a valid base price." },
+        { status: 400 },
+      );
+    }
+
+    const validation = validateVariations(rawVariations);
+
+    if (!validation.valid) {
+      return NextResponse.json(
+        { success: false, message: validation.message },
+        { status: 400 },
       );
     }
 
@@ -92,13 +161,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!existingItem) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Menu item not found.",
-        },
-        {
-          status: 404,
-        },
+        { success: false, message: "Menu item not found." },
+        { status: 404 },
       );
     }
 
@@ -106,13 +170,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!category) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Selected category was not found.",
-        },
-        {
-          status: 404,
-        },
+        { success: false, message: "Selected category was not found." },
+        { status: 404 },
       );
     }
 
@@ -120,21 +179,14 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!slug) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide a valid item name.",
-        },
-        {
-          status: 400,
-        },
+        { success: false, message: "Please provide a valid item name." },
+        { status: 400 },
       );
     }
 
     const duplicate = await MenuItem.findOne({
       slug,
-      _id: {
-        $ne: id,
-      },
+      _id: { $ne: id },
     });
 
     if (duplicate) {
@@ -143,9 +195,7 @@ export async function PATCH(request: Request, context: RouteContext) {
           success: false,
           message: "Another menu item already uses this name.",
         },
-        {
-          status: 409,
-        },
+        { status: 409 },
       );
     }
 
@@ -153,11 +203,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     existingItem.slug = slug;
     existingItem.category = category._id;
     existingItem.price = numericPrice;
-    existingItem.description = description?.trim() || "";
-
-    // Save image URL
+    existingItem.variations = validation.variations;
+    existingItem.description =
+      typeof description === "string" ? description.trim() : "";
     existingItem.image = typeof image === "string" ? image.trim() : "";
-
     existingItem.isAvailable = isAvailable !== false;
     existingItem.isFeatured = isFeatured === true;
 
@@ -176,13 +225,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     console.error("Admin menu item PATCH error:", error);
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to update menu item.",
-      },
-      {
-        status: 500,
-      },
+      { success: false, message: "Failed to update menu item." },
+      { status: 500 },
     );
   }
 }
@@ -196,13 +240,8 @@ export async function DELETE(request: Request, context: RouteContext) {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid menu item ID.",
-        },
-        {
-          status: 400,
-        },
+        { success: false, message: "Invalid menu item ID." },
+        { status: 400 },
       );
     }
 
@@ -210,13 +249,8 @@ export async function DELETE(request: Request, context: RouteContext) {
 
     if (!item) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Menu item not found.",
-        },
-        {
-          status: 404,
-        },
+        { success: false, message: "Menu item not found." },
+        { status: 404 },
       );
     }
 
@@ -230,13 +264,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     console.error("Admin menu item DELETE error:", error);
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to delete menu item.",
-      },
-      {
-        status: 500,
-      },
+      { success: false, message: "Failed to delete menu item." },
+      { status: 500 },
     );
   }
 }

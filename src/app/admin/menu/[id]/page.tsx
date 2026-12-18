@@ -14,6 +14,8 @@ type EditMenuItemPageProps = {
   }>;
 };
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Edit Menu Item | MUSA Cafe & Restaurant",
 };
@@ -48,8 +50,15 @@ export default async function EditMenuItemPage({
     categoryId: item.category.toString(),
     description: item.description || "",
     price: item.price,
+    image: item.image || "",
     isAvailable: item.isAvailable,
     isFeatured: item.isFeatured,
+
+    variations: (item.variations || []).map((variation) => ({
+      name: variation.name,
+      price: variation.price,
+      sortOrder: variation.sortOrder,
+    })),
   };
 
   const serializedCategories = categories.map((category) => ({
@@ -71,7 +80,7 @@ export default async function EditMenuItemPage({
           </h1>
 
           <p className="mt-2 text-sm text-brand-muted">
-            Update the dish information, price and availability.
+            Update dish information, serving sizes, prices and availability.
           </p>
         </div>
 

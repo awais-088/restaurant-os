@@ -1,3 +1,9 @@
+export type MenuVariation = {
+  name: string;
+  price: number;
+  sortOrder: number;
+};
+
 export type MenuCategory = {
   id: string;
   name: string;
@@ -12,6 +18,7 @@ export type MenuItem = {
   name: string;
   description?: string;
   price: number;
+  variations?: MenuVariation[];
   image?: string;
   featured?: boolean;
   available?: boolean;
@@ -36,6 +43,7 @@ export type RestaurantDeal = {
   isActive?: boolean;
   sortOrder?: number;
 };
+
 export type GalleryItem = {
   id: string;
   title: string;
@@ -53,4 +61,5 @@ export type Review = {
 
 export type CartItem = MenuItem & {
   quantity: number;
+  selectedVariation?: MenuVariation;
 };

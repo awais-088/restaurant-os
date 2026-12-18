@@ -1,5 +1,11 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
+export interface IMenuVariation {
+  name: string;
+  price: number;
+  sortOrder: number;
+}
+
 export interface IMenuItem extends Document {
   name: string;
   slug: string;
@@ -7,7 +13,11 @@ export interface IMenuItem extends Document {
 
   category: mongoose.Types.ObjectId;
 
+  // Base price retained for backward compatibility.
   price: number;
+
+  // Optional serving sizes and their prices.
+  variations: IMenuVariation[];
 
   image?: string;
 
@@ -16,6 +26,30 @@ export interface IMenuItem extends Document {
 
   sortOrder: number;
 }
+
+const MenuVariationSchema = new Schema<IMenuVariation>(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    sortOrder: {
+      type: Number,
+      default: 0,
+    },
+  },
+  {
+    _id: false,
+  },
+);
 
 const MenuItemSchema = new Schema<IMenuItem>(
   {
@@ -48,6 +82,11 @@ const MenuItemSchema = new Schema<IMenuItem>(
       type: Number,
       required: true,
       min: 0,
+    },
+
+    variations: {
+      type: [MenuVariationSchema],
+      default: [],
     },
 
     image: {
