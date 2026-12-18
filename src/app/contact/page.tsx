@@ -155,30 +155,6 @@ export default async function ContactPage() {
               </div>
 
               {/* WHATSAPP */}
-              <div className="group rounded-2xl border border-brand-gold/20 bg-brand-surface p-7 transition duration-300 hover:-translate-y-1 hover:border-brand-gold/50">
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
-                  Order
-                </span>
-
-                <h2 className="mt-6 font-display text-2xl text-brand-ivory">
-                  WhatsApp
-                </h2>
-
-                <p className="mt-3 min-h-[72px] text-sm leading-7 text-brand-muted">
-                  Want to enjoy your favourite food? Send an order directly to
-                  us.
-                </p>
-
-                <div className="mt-6">
-                  {whatsappUrl ? (
-                    <Button href={whatsappUrl}>Order on WhatsApp</Button>
-                  ) : (
-                    <p className="text-sm text-brand-muted">
-                      WhatsApp contact coming soon.
-                    </p>
-                  )}
-                </div>
-              </div>
             </div>
           </Container>
         </section>
