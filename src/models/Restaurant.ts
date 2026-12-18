@@ -15,6 +15,8 @@ export interface ISocialLinks {
 }
 
 export interface IRestaurant extends Document {
+  key: string;
+
   name: string;
   slug: string;
 
@@ -28,6 +30,9 @@ export interface IRestaurant extends Document {
   address?: string;
   city?: string;
   country?: string;
+
+  latitude?: number;
+  longitude?: number;
 
   logo?: string;
   coverImage?: string;
@@ -47,25 +52,20 @@ const OpeningHourSchema = new Schema<IOpeningHour>(
       type: String,
       required: true,
     },
-
     open: {
       type: String,
-      default: "",
+      default: "09:00",
     },
-
     close: {
       type: String,
-      default: "",
+      default: "22:00",
     },
-
     isClosed: {
       type: Boolean,
       default: false,
     },
   },
-  {
-    _id: false,
-  },
+  { _id: false },
 );
 
 const SocialLinksSchema = new Schema<ISocialLinks>(
@@ -75,13 +75,18 @@ const SocialLinksSchema = new Schema<ISocialLinks>(
     tiktok: String,
     youtube: String,
   },
-  {
-    _id: false,
-  },
+  { _id: false },
 );
 
 const RestaurantSchema = new Schema<IRestaurant>(
   {
+    key: {
+      type: String,
+      default: "main",
+      required: true,
+      unique: true,
+    },
+
     name: {
       type: String,
       required: true,
@@ -137,6 +142,18 @@ const RestaurantSchema = new Schema<IRestaurant>(
       trim: true,
     },
 
+    latitude: {
+      type: Number,
+      min: -90,
+      max: 90,
+    },
+
+    longitude: {
+      type: Number,
+      min: -180,
+      max: 180,
+    },
+
     logo: {
       type: String,
       trim: true,
@@ -167,7 +184,6 @@ const RestaurantSchema = new Schema<IRestaurant>(
       default: true,
     },
   },
-
   {
     timestamps: true,
   },

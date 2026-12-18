@@ -9,7 +9,7 @@ export type OpeningHour = {
   day: string;
   open: string;
   close: string;
-  closed?: boolean;
+  isClosed: boolean;
 };
 
 export type Restaurant = {
@@ -21,18 +21,24 @@ export type Restaurant = {
   description?: string;
 
   logo?: string;
-  heroImage?: string;
+  coverImage?: string;
 
   phone?: string;
   whatsapp?: string;
   email?: string;
 
   address?: string;
+  city?: string;
+  country?: string;
 
   latitude?: number;
   longitude?: number;
 
+  googleMapsUrl?: string;
+
   openingHours?: OpeningHour[];
 
   socialLinks?: SocialLinks;
+
+  isActive?: boolean;
 };
