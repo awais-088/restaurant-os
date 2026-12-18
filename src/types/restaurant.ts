@@ -9,7 +9,7 @@ export type OpeningHour = {
   day: string;
   open: string;
   close: string;
-  isClosed: boolean;
+  closed?: boolean;
 };
 
 export type Restaurant = {
@@ -21,7 +21,7 @@ export type Restaurant = {
   description?: string;
 
   logo?: string;
-  coverImage?: string;
+  heroImage?: string;
 
   phone?: string;
   whatsapp?: string;

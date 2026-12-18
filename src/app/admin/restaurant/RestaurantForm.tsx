@@ -38,7 +38,7 @@ const initialRestaurant: Restaurant = {
   latitude: undefined,
   longitude: undefined,
   logo: "",
-  coverImage: "",
+  heroImage: "",
   googleMapsUrl: "",
   openingHours: defaultHours,
   socialLinks: {
@@ -115,7 +115,7 @@ export default function RestaurantForm() {
               day,
               open: saved?.open || "09:00",
               close: saved?.close || "22:00",
-              isClosed: saved?.isClosed ?? false,
+              isClosed: saved?.close ?? false,
             };
           });
 
@@ -249,7 +249,7 @@ export default function RestaurantForm() {
           longitude: form.longitude ?? null,
 
           logo: form.logo,
-          coverImage: form.coverImage,
+          heroImage: form.heroImage,
           googleMapsUrl: form.googleMapsUrl,
 
           openingHours: form.openingHours,
@@ -441,14 +441,14 @@ export default function RestaurantForm() {
               type="url"
               className={inputClass}
               placeholder="https://example.com/restaurant.jpg"
-              value={form.coverImage || ""}
-              onChange={(e) => updateField("coverImage", e.target.value)}
+              value={form.heroImage || ""}
+              onChange={(e) => updateField("heroImage", e.target.value)}
             />
 
-            {form.coverImage && (
+            {form.heroImage && (
               <img
-                src={form.coverImage}
-                alt="Restaurant cover preview"
+                src={form.heroImage}
+                alt="Restaurant hero preview"
                 className="mt-4 aspect-video max-h-64 w-full rounded-xl border border-white/10 object-cover"
               />
             )}
@@ -634,7 +634,7 @@ export default function RestaurantForm() {
                 <label className={labelClass}>Opening</label>
                 <input
                   type="time"
-                  disabled={hour.isClosed}
+                  disabled={hour.close === ""}
                   className={inputClass}
                   value={hour.open}
                   onChange={(e) => updateHour(index, "open", e.target.value)}
@@ -645,7 +645,7 @@ export default function RestaurantForm() {
                 <label className={labelClass}>Closing</label>
                 <input
                   type="time"
-                  disabled={hour.isClosed}
+                  disabled={hour.close === ""}
                   className={inputClass}
                   value={hour.close}
                   onChange={(e) => updateHour(index, "close", e.target.value)}
@@ -655,10 +655,8 @@ export default function RestaurantForm() {
               <label className="flex items-center gap-2 text-xs text-brand-muted">
                 <input
                   type="checkbox"
-                  checked={hour.isClosed}
-                  onChange={(e) =>
-                    updateHour(index, "isClosed", e.target.checked)
-                  }
+                  disabled={hour.close === ""}
+                  onChange={(e) => updateHour(index, "close", e.target.checked)}
                   className="size-4 accent-brand-gold"
                 />
                 Closed
