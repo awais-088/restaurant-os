@@ -314,10 +314,10 @@ export default function SettingsForm() {
           onChange={(value) => updateField("maintenanceMode", value)}
         />
 
-        <p className="rounded-xl border border-white/10 bg-brand-bg p-4 text-xs leading-6 text-brand-muted">
-          This setting currently stores your preference only. We will connect it
-          to the public website and visitor maintenance screen in the next
-          implementation stage.
+        <p className="rounded-xl border border-brand-gold/20 bg-brand-gold/5 p-4 text-xs leading-6 text-brand-muted">
+          When enabled and saved, public visitors will be redirected to the MUSA
+          maintenance page. Admin access will remain available through your
+          protected dashboard.
         </p>
       </SettingsCard>
 

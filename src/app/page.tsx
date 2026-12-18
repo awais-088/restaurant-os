@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileActionBar from "@/components/layout/MobileActionBar";
@@ -15,6 +17,7 @@ import { musaRestaurant } from "@/data/restaurant";
 import { reviews } from "@/data/home";
 
 import { connectDB } from "@/lib/mongodb";
+import { getSiteSettings } from "@/lib/site-settings";
 
 import Deal from "@/models/Deal";
 import Gallery from "@/models/Gallery";
@@ -22,6 +25,134 @@ import MenuItem from "@/models/MenuItem";
 import MenuCategory from "@/models/MenuCategory";
 
 export const dynamic = "force-dynamic";
+
+// ============================================
+// HOMEPAGE SEO METADATA
+// ============================================
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+
+  const title = "MUSA Cafe & Restaurant in Layyah | Pakistani Food, BBQ & Cafe";
+
+  const description =
+    settings.metaDescription ||
+    "Visit MUSA Cafe & Restaurant in Layyah, Pakistan. Enjoy delicious Pakistani cuisine, BBQ, fast food and continental dining.";
+
+  return {
+    title,
+    description,
+
+    alternates: {
+      canonical: "/",
+    },
+
+    robots: {
+      index: settings.allowIndexing && !settings.maintenanceMode,
+      follow: settings.allowIndexing && !settings.maintenanceMode,
+    },
+
+    openGraph: {
+      title,
+      description,
+      url: "/",
+      siteName: "MUSA Cafe & Restaurant",
+      locale: "en_PK",
+      type: "website",
+    },
+
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
+
+// ============================================
+// RESTAURANT STRUCTURED DATA
+// ============================================
+
+const dayMap: Record<string, string> = {
+  Monday: "Monday",
+  Tuesday: "Tuesday",
+  Wednesday: "Wednesday",
+  Thursday: "Thursday",
+  Friday: "Friday",
+  Saturday: "Saturday",
+  Sunday: "Sunday",
+};
+
+function getRestaurantSchema() {
+  const restaurant = musaRestaurant;
+
+  const socialLinks = restaurant.socialLinks
+    ? Object.values(restaurant.socialLinks).filter(
+        (link): link is string =>
+          typeof link === "string" && link.startsWith("https://"),
+      )
+    : [];
+
+  const openingHoursSpecification = (restaurant.openingHours ?? [])
+    .filter((hour) => !hour.isClosed)
+    .filter((hour) => dayMap[hour.day] && hour.open && hour.close)
+    .map((hour) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: `https://schema.org/${dayMap[hour.day]}`,
+      opens: hour.open,
+      closes: hour.close,
+    }));
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+
+    "@id": `${process.env.NEXT_PUBLIC_SITE_URL || "https://musa-cafe-layyah.vercel.app"}/#restaurant`,
+
+    name: restaurant.name,
+
+    description: restaurant.description,
+
+    url:
+      process.env.NEXT_PUBLIC_SITE_URL || "https://musa-cafe-layyah.vercel.app",
+
+    telephone: restaurant.phone,
+
+    image: restaurant.coverImage || undefined,
+    logo: restaurant.logo || undefined,
+
+    address: restaurant.address,
+
+    areaServed: {
+      "@type": "City",
+      name: "Layyah",
+    },
+
+    ...(restaurant.latitude != null && restaurant.longitude != null
+      ? {
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: restaurant.latitude,
+            longitude: restaurant.longitude,
+          },
+        }
+      : {}),
+
+    servesCuisine: ["Pakistani", "Barbecue", "Fast Food", "Continental"],
+
+    ...(openingHoursSpecification.length > 0
+      ? { openingHoursSpecification }
+      : {}),
+
+    ...(socialLinks.length > 0 ? { sameAs: socialLinks } : {}),
+
+    priceRange: "$$",
+  };
+}
+
+// ============================================
+// HOMEPAGE
+// ============================================
 
 export default async function Home() {
   const restaurant = musaRestaurant;
@@ -65,6 +196,7 @@ export default async function Home() {
       .lean(),
   ]);
 
+  // Featured deal
   const featuredDeal = deal
     ? {
         id: deal._id.toString(),
@@ -78,6 +210,7 @@ export default async function Home() {
       }
     : null;
 
+  // Gallery
   const galleryItems = gallery.map((item) => ({
     id: item._id.toString(),
     title: item.title,
@@ -85,6 +218,7 @@ export default async function Home() {
     image: item.image,
   }));
 
+  // Featured dishes
   const featuredDishes = featuredDishData.map((dish) => {
     const category = dish.category as unknown as {
       name?: string;
@@ -100,8 +234,19 @@ export default async function Home() {
     };
   });
 
+  // Structured data
+  const restaurantSchema = getRestaurantSchema();
+
   return (
     <>
+      {/* Google Restaurant Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(restaurantSchema).replace(/</g, "\\u003c"),
+        }}
+      />
+
       <Navbar restaurant={restaurant} />
 
       <main>
