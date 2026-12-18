@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+
 import Container from "@/components/ui/Container";
 import MobileMenu from "@/components/layout/MobileMenu";
 import type { Restaurant } from "@/types/restaurant";
@@ -18,17 +20,30 @@ export default function Navbar({ restaurant }: NavbarProps) {
               className="group flex items-center gap-3"
               aria-label={`${restaurant.name} home`}
             >
-              <div className="flex size-10 items-center justify-center rounded-full border border-brand-gold/40">
-                <span className="font-display text-xl text-brand-gold">M</span>
-              </div>
+              {restaurant.logo ? (
+                <Image
+                  src={restaurant.logo}
+                  alt={`${restaurant.name} logo`}
+                  width={44}
+                  height={44}
+                  unoptimized
+                  className="size-11 rounded-full object-contain"
+                />
+              ) : (
+                <div className="flex size-10 items-center justify-center rounded-full border border-brand-gold/40">
+                  <span className="font-display text-xl text-brand-gold">
+                    {restaurant.name.charAt(0)}
+                  </span>
+                </div>
+              )}
 
               <div className="hidden sm:block">
                 <p className="font-display text-xl leading-none text-brand-ivory">
-                  MUSA
+                  {restaurant.name}
                 </p>
 
                 <p className="mt-1 text-[8px] uppercase tracking-[0.3em] text-brand-muted">
-                  Cafe & Restaurant
+                  {restaurant.tagline || "Cafe & Restaurant"}
                 </p>
               </div>
             </Link>
@@ -36,42 +51,42 @@ export default function Navbar({ restaurant }: NavbarProps) {
             <div className="hidden items-center gap-8 lg:flex">
               <Link
                 href="/"
-                className="text-sm text-brand-ivory transition hover:text-brand-gold"
+                className="text-sm text-brand-ivory hover:text-brand-gold"
               >
                 Home
               </Link>
 
               <Link
                 href="/menu"
-                className="text-sm text-brand-muted transition hover:text-brand-gold"
+                className="text-sm text-brand-muted hover:text-brand-gold"
               >
                 Menu
               </Link>
 
               <Link
                 href="/about"
-                className="text-sm text-brand-muted transition hover:text-brand-gold"
+                className="text-sm text-brand-muted hover:text-brand-gold"
               >
                 Our Story
               </Link>
 
               <Link
                 href="/gallery"
-                className="text-sm text-brand-muted transition hover:text-brand-gold"
+                className="text-sm text-brand-muted hover:text-brand-gold"
               >
                 Gallery
               </Link>
 
               <Link
                 href="/contact"
-                className="text-sm text-brand-muted transition hover:text-brand-gold"
+                className="text-sm text-brand-muted hover:text-brand-gold"
               >
                 Contact
               </Link>
 
               <Link
                 href="/menu"
-                className="rounded-full bg-brand-gold px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-bg transition hover:bg-brand-gold-light"
+                className="rounded-full bg-brand-gold px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-bg hover:bg-brand-gold-light"
               >
                 Order Now
               </Link>

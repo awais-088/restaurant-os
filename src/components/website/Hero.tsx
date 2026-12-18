@@ -9,10 +9,19 @@ type HeroProps = {
 export default function Hero({ restaurant }: HeroProps) {
   return (
     <section className="relative isolate min-h-[100svh] overflow-hidden bg-brand-bg">
-      {/* Decorative glow */}
+      {restaurant.coverImage && (
+        <div
+          className="absolute inset-0 -z-20 bg-cover bg-center"
+          style={{
+            backgroundImage: `url("${restaurant.coverImage}")`,
+          }}
+        />
+      )}
+
+      <div className="absolute inset-0 -z-10 bg-brand-bg/80" />
+
       <div className="pointer-events-none absolute left-1/2 top-1/3 -z-10 size-[420px] -translate-x-1/2 rounded-full bg-brand-gold/10 blur-[120px]" />
 
-      {/* Fine border frame */}
       <div className="pointer-events-none absolute inset-4 rounded-[28px] border border-brand-gold/10 sm:inset-6 lg:inset-8" />
 
       <Container className="flex min-h-[100svh] items-center justify-center py-28">
@@ -21,7 +30,7 @@ export default function Hero({ restaurant }: HeroProps) {
             <span className="h-px w-10 bg-brand-gold/50 sm:w-16" />
 
             <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-brand-gold sm:text-xs">
-              {restaurant.tagline}
+              {restaurant.tagline || "A Taste Worth Gathering For"}
             </span>
 
             <span className="h-px w-10 bg-brand-gold/50 sm:w-16" />
@@ -31,8 +40,8 @@ export default function Hero({ restaurant }: HeroProps) {
             Welcome to
           </p>
 
-          <h1 className="font-display text-[4rem] font-medium leading-[0.8] tracking-[-0.04em] text-brand-ivory sm:text-[6.5rem] lg:text-[9rem]">
-            MUSA
+          <h1 className="font-display text-[3.5rem] font-medium leading-[0.95] tracking-[-0.04em] text-brand-ivory sm:text-[6rem] lg:text-[8rem]">
+            {restaurant.name}
           </h1>
 
           <p className="mx-auto mt-7 max-w-xl text-sm leading-7 text-brand-muted sm:text-base sm:leading-8">
@@ -45,7 +54,7 @@ export default function Hero({ restaurant }: HeroProps) {
             <Button
               href={
                 restaurant.whatsapp
-                  ? `https://wa.me/${restaurant.whatsapp}`
+                  ? `https://wa.me/${restaurant.whatsapp.replace(/\D/g, "")}`
                   : "/contact"
               }
               variant="secondary"
@@ -55,20 +64,12 @@ export default function Hero({ restaurant }: HeroProps) {
           </div>
 
           <div className="mt-12 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.25em] text-brand-muted">
-            <span>Since</span>
+            <span>{restaurant.city || "Layyah"}</span>
             <span className="h-1 w-1 rounded-full bg-brand-gold" />
-            <span>Layyah</span>
+            <span>{restaurant.country || "Pakistan"}</span>
           </div>
         </div>
       </Container>
-
-      <div className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 text-brand-muted sm:flex">
-        <span className="text-[9px] uppercase tracking-[0.3em]">
-          Scroll to discover
-        </span>
-
-        <span className="h-10 w-px bg-gradient-to-b from-brand-gold to-transparent" />
-      </div>
     </section>
   );
 }

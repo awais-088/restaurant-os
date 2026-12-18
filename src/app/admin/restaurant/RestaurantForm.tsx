@@ -17,8 +17,8 @@ const DAYS = [
 
 const defaultHours: OpeningHour[] = DAYS.map((day) => ({
   day,
-  open: "09:00",
-  close: "22:00",
+  open: "10:30",
+  close: "01:00",
   isClosed: false,
 }));
 
@@ -38,7 +38,7 @@ const initialRestaurant: Restaurant = {
   latitude: undefined,
   longitude: undefined,
   logo: "",
-  heroImage: "",
+  coverImage: "",
   googleMapsUrl: "",
   openingHours: defaultHours,
   socialLinks: {
@@ -52,6 +52,7 @@ const initialRestaurant: Restaurant = {
 
 type RestaurantApiData = Partial<Restaurant> & {
   _id?: string;
+  openingHours?: Partial<OpeningHour>[];
 };
 
 type ApiResponse = {
@@ -62,6 +63,9 @@ type ApiResponse = {
 
 const inputClass =
   "mt-2 h-12 w-full rounded-xl border border-white/10 bg-brand-bg px-4 text-sm text-brand-ivory outline-none transition duration-300 placeholder:text-brand-muted/40 focus:border-brand-gold/60 focus:ring-2 focus:ring-brand-gold/10 disabled:opacity-40";
+
+const textareaClass =
+  "mt-2 w-full rounded-xl border border-white/10 bg-brand-bg p-4 text-sm text-brand-ivory outline-none transition focus:border-brand-gold/60 focus:ring-2 focus:ring-brand-gold/10";
 
 const labelClass =
   "text-[10px] font-bold uppercase tracking-[0.18em] text-brand-muted";
@@ -79,7 +83,51 @@ export default function RestaurantForm() {
   const [success, setSuccess] = useState("");
 
   // ==========================================
-  // LOAD RESTAURANT
+  // NORMALIZE RESTAURANT DATA
+  // ==========================================
+
+  function normalizeRestaurant(data: RestaurantApiData): Restaurant {
+    const savedHours = Array.isArray(data.openingHours)
+      ? data.openingHours
+      : [];
+
+    const normalizedHours: OpeningHour[] = DAYS.map((day) => {
+      const saved = savedHours.find((hour) => hour.day === day);
+
+      return {
+        day,
+        open: saved?.open ?? "10:30",
+        close: saved?.close ?? "01:00",
+        isClosed: saved?.isClosed ?? false,
+      };
+    });
+
+    return {
+      ...initialRestaurant,
+      ...data,
+
+      id: data._id || data.id || initialRestaurant.id,
+
+      latitude: data.latitude == null ? undefined : Number(data.latitude),
+
+      longitude: data.longitude == null ? undefined : Number(data.longitude),
+
+      openingHours: normalizedHours,
+
+      socialLinks: {
+        ...initialRestaurant.socialLinks,
+        ...data.socialLinks,
+      },
+
+      logo: data.logo ?? "",
+      coverImage: data.coverImage ?? "",
+
+      isActive: data.isActive ?? true,
+    };
+  }
+
+  // ==========================================
+  // LOAD RESTAURANT FROM MONGODB
   // ==========================================
 
   useEffect(() => {
@@ -87,7 +135,10 @@ export default function RestaurantForm() {
 
     async function loadRestaurant() {
       try {
+        setError("");
+
         const response = await fetch("/api/admin/restaurant", {
+          method: "GET",
           cache: "no-store",
         });
 
@@ -102,41 +153,7 @@ export default function RestaurantForm() {
         if (cancelled) return;
 
         if (result.data) {
-          const data = result.data;
-
-          const savedHours = Array.isArray(data.openingHours)
-            ? data.openingHours
-            : [];
-
-          const normalizedHours: OpeningHour[] = DAYS.map((day) => {
-            const saved = savedHours.find((hour) => hour.day === day);
-
-            return {
-              day,
-              open: saved?.open || "09:00",
-              close: saved?.close || "22:00",
-              isClosed: saved?.close ?? false,
-            };
-          });
-
-          setForm({
-            ...initialRestaurant,
-            ...data,
-
-            id: data._id || data.id || initialRestaurant.id,
-
-            latitude: data.latitude == null ? undefined : Number(data.latitude),
-
-            longitude:
-              data.longitude == null ? undefined : Number(data.longitude),
-
-            openingHours: normalizedHours,
-
-            socialLinks: {
-              ...initialRestaurant.socialLinks,
-              ...data.socialLinks,
-            },
-          });
+          setForm(normalizeRestaurant(result.data));
         }
       } catch (err) {
         if (!cancelled) {
@@ -187,6 +204,7 @@ export default function RestaurantForm() {
   ) {
     setForm((current) => ({
       ...current,
+
       openingHours: (current.openingHours ?? defaultHours).map((hour, i) =>
         i === index ? { ...hour, [key]: value } : hour,
       ),
@@ -205,6 +223,7 @@ export default function RestaurantForm() {
   ) {
     setForm((current) => ({
       ...current,
+
       socialLinks: {
         ...current.socialLinks,
         [key]: value,
@@ -215,7 +234,7 @@ export default function RestaurantForm() {
   }
 
   // ==========================================
-  // SAVE RESTAURANT
+  // SAVE RESTAURANT TO MONGODB
   // ==========================================
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -228,12 +247,15 @@ export default function RestaurantForm() {
     try {
       const response = await fetch("/api/admin/restaurant", {
         method: "PUT",
+
         headers: {
           "Content-Type": "application/json",
         },
+
         body: JSON.stringify({
-          name: form.name,
-          slug: form.slug,
+          name: form.name.trim(),
+          slug: form.slug.trim().toLowerCase(),
+
           tagline: form.tagline,
           description: form.description,
 
@@ -249,7 +271,8 @@ export default function RestaurantForm() {
           longitude: form.longitude ?? null,
 
           logo: form.logo,
-          heroImage: form.heroImage,
+          coverImage: form.coverImage,
+
           googleMapsUrl: form.googleMapsUrl,
 
           openingHours: form.openingHours,
@@ -267,14 +290,10 @@ export default function RestaurantForm() {
       }
 
       if (result.data) {
-        setForm((current) => ({
-          ...current,
-          ...result.data,
-          id: result.data?._id || current.id,
-        }));
+        setForm(normalizeRestaurant(result.data));
       }
 
-      setSuccess("Restaurant profile saved successfully.");
+      setSuccess("Restaurant profile saved successfully!");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -290,8 +309,11 @@ export default function RestaurantForm() {
     return (
       <div className="animate-pulse rounded-2xl border border-white/10 bg-brand-surface p-10">
         <div className="h-5 w-40 rounded bg-white/10" />
+
         <div className="mt-5 h-8 w-64 rounded bg-white/10" />
+
         <div className="mt-8 h-12 rounded-xl bg-white/5" />
+
         <div className="mt-4 h-12 rounded-xl bg-white/5" />
 
         <p className="mt-8 text-sm text-brand-muted">
@@ -345,6 +367,7 @@ export default function RestaurantForm() {
         <div className="mt-8 grid gap-6 sm:grid-cols-2">
           <div>
             <label className={labelClass}>Restaurant Name</label>
+
             <input
               required
               className={inputClass}
@@ -355,6 +378,7 @@ export default function RestaurantForm() {
 
           <div>
             <label className={labelClass}>Website Slug</label>
+
             <input
               required
               className={inputClass}
@@ -365,6 +389,7 @@ export default function RestaurantForm() {
 
           <div className="sm:col-span-2">
             <label className={labelClass}>Tagline</label>
+
             <input
               className={inputClass}
               value={form.tagline || ""}
@@ -374,9 +399,10 @@ export default function RestaurantForm() {
 
           <div className="sm:col-span-2">
             <label className={labelClass}>Description</label>
+
             <textarea
               rows={4}
-              className="mt-2 w-full rounded-xl border border-white/10 bg-brand-bg p-4 text-sm text-brand-ivory outline-none transition focus:border-brand-gold/60"
+              className={textareaClass}
               value={form.description || ""}
               onChange={(e) => updateField("description", e.target.value)}
             />
@@ -387,6 +413,7 @@ export default function RestaurantForm() {
               <span className="block text-sm font-semibold text-brand-ivory">
                 Restaurant Active
               </span>
+
               <span className="mt-1 block text-xs text-brand-muted">
                 Control whether this restaurant is active.
               </span>
@@ -413,7 +440,13 @@ export default function RestaurantForm() {
           Restaurant imagery
         </h2>
 
+        <p className="mt-2 text-xs text-brand-muted">
+          Manage your restaurant logo and homepage cover image.
+        </p>
+
         <div className="mt-8 space-y-8">
+          {/* LOGO */}
+
           <div>
             <label className={labelClass}>Logo Image URL</label>
 
@@ -434,6 +467,8 @@ export default function RestaurantForm() {
             )}
           </div>
 
+          {/* COVER IMAGE */}
+
           <div>
             <label className={labelClass}>Cover / Hero Image URL</label>
 
@@ -441,14 +476,14 @@ export default function RestaurantForm() {
               type="url"
               className={inputClass}
               placeholder="https://example.com/restaurant.jpg"
-              value={form.heroImage || ""}
-              onChange={(e) => updateField("heroImage", e.target.value)}
+              value={form.coverImage || ""}
+              onChange={(e) => updateField("coverImage", e.target.value)}
             />
 
-            {form.heroImage && (
+            {form.coverImage && (
               <img
-                src={form.heroImage}
-                alt="Restaurant hero preview"
+                src={form.coverImage}
+                alt="Restaurant cover preview"
                 className="mt-4 aspect-video max-h-64 w-full rounded-xl border border-white/10 object-cover"
               />
             )}
@@ -470,6 +505,7 @@ export default function RestaurantForm() {
         <div className="mt-8 grid gap-6 sm:grid-cols-2">
           <div>
             <label className={labelClass}>Phone Number</label>
+
             <input
               type="tel"
               className={inputClass}
@@ -480,6 +516,7 @@ export default function RestaurantForm() {
 
           <div>
             <label className={labelClass}>WhatsApp Number</label>
+
             <input
               type="tel"
               className={inputClass}
@@ -495,6 +532,7 @@ export default function RestaurantForm() {
 
           <div className="sm:col-span-2">
             <label className={labelClass}>Email Address</label>
+
             <input
               type="email"
               className={inputClass}
@@ -519,9 +557,10 @@ export default function RestaurantForm() {
         <div className="mt-8 space-y-6">
           <div>
             <label className={labelClass}>Full Address</label>
+
             <textarea
               rows={3}
-              className="mt-2 w-full rounded-xl border border-white/10 bg-brand-bg p-4 text-sm text-brand-ivory outline-none focus:border-brand-gold/60"
+              className={textareaClass}
               value={form.address || ""}
               onChange={(e) => updateField("address", e.target.value)}
             />
@@ -530,6 +569,7 @@ export default function RestaurantForm() {
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label className={labelClass}>City</label>
+
               <input
                 className={inputClass}
                 value={form.city || ""}
@@ -539,6 +579,7 @@ export default function RestaurantForm() {
 
             <div>
               <label className={labelClass}>Country</label>
+
               <input
                 className={inputClass}
                 value={form.country || ""}
@@ -550,6 +591,7 @@ export default function RestaurantForm() {
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Latitude</label>
+
               <input
                 type="number"
                 step="any"
@@ -568,6 +610,7 @@ export default function RestaurantForm() {
 
             <div>
               <label className={labelClass}>Longitude</label>
+
               <input
                 type="number"
                 step="any"
@@ -587,6 +630,7 @@ export default function RestaurantForm() {
 
           <div>
             <label className={labelClass}>Google Maps URL</label>
+
             <input
               type="url"
               className={inputClass}
@@ -620,6 +664,10 @@ export default function RestaurantForm() {
           Opening schedule
         </h2>
 
+        <p className="mt-2 text-xs text-brand-muted">
+          Set different opening and closing times for every day.
+        </p>
+
         <div className="mt-8 space-y-4">
           {(form.openingHours || defaultHours).map((hour, index) => (
             <div
@@ -632,9 +680,10 @@ export default function RestaurantForm() {
 
               <div>
                 <label className={labelClass}>Opening</label>
+
                 <input
                   type="time"
-                  disabled={hour.close === ""}
+                  disabled={hour.isClosed}
                   className={inputClass}
                   value={hour.open}
                   onChange={(e) => updateHour(index, "open", e.target.value)}
@@ -643,9 +692,10 @@ export default function RestaurantForm() {
 
               <div>
                 <label className={labelClass}>Closing</label>
+
                 <input
                   type="time"
-                  disabled={hour.close === ""}
+                  disabled={hour.isClosed}
                   className={inputClass}
                   value={hour.close}
                   onChange={(e) => updateHour(index, "close", e.target.value)}
@@ -655,8 +705,10 @@ export default function RestaurantForm() {
               <label className="flex items-center gap-2 text-xs text-brand-muted">
                 <input
                   type="checkbox"
-                  disabled={hour.close === ""}
-                  onChange={(e) => updateHour(index, "close", e.target.checked)}
+                  checked={hour.isClosed}
+                  onChange={(e) =>
+                    updateHour(index, "isClosed", e.target.checked)
+                  }
                   className="size-4 accent-brand-gold"
                 />
                 Closed

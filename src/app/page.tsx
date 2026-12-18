@@ -81,8 +81,7 @@ export default async function Home() {
         description: restaurantData.description || "",
 
         logo: restaurantData.logo || "",
-        heroImage: restaurantData.coverImage || "",
-
+        coverImage: restaurantData.coverImage || "",
         phone: restaurantData.phone || "",
         whatsapp: restaurantData.whatsapp || "",
         email: restaurantData.email || "",
@@ -100,7 +99,7 @@ export default async function Home() {
           day: hour.day,
           open: hour.open,
           close: hour.close,
-          closed: hour.isClosed,
+          isClosed: hour.isClosed,
         })),
 
         socialLinks: {
