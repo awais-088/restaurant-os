@@ -1,17 +1,33 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSiteSettings } from "@/lib/site-settings";
+import MaintenanceRedirect from "@/components/website/MaintenanceRedirect";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Temporarily Unavailable",
-  description: "MUSA Cafe & Restaurant is undergoing scheduled maintenance.",
+  title: "Temporarily Unavailable | MUSA Cafe & Restaurant",
+  description:
+    "MUSA Cafe & Restaurant in Layyah is undergoing scheduled maintenance. We will be back shortly.",
   robots: {
     index: false,
     follow: false,
   },
 };
 
-export default function MaintenancePage() {
+export default async function MaintenancePage() {
+  // Get the latest settings from MongoDB
+  const settings = await getSiteSettings();
+
+  // Automatically redirect if maintenance is disabled
+  if (!settings.maintenanceMode) {
+    redirect("/");
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#090909] px-5 py-16 text-[#F5F0E6]">
+      <MaintenanceRedirect />
+
       <div className="w-full max-w-2xl text-center">
         <div className="mx-auto mb-8 flex size-20 items-center justify-center rounded-full border border-[#CBA65B]/30 bg-[#CBA65B]/10">
           <span className="font-display text-4xl text-[#CBA65B]">M</span>
