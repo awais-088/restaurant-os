@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { useLocalStorageState } from "@/hooks/useLocalStorageState";
+
 import MenuGrid from "./MenuGrid";
 import OrderCart from "./OrderCart";
 
@@ -30,7 +32,6 @@ type MenuApiItem = {
   isAvailable: boolean;
   isFeatured: boolean;
   sortOrder: number;
-
   category: {
     _id: string;
     name: string;
@@ -54,15 +55,21 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [cart, setCart] = useState<CartItem[]>([]);
+  // Persistent shopping cart.
+  const [cart, setCart] = useLocalStorageState<CartItem[]>(
+    "musa-shopping-cart-v1",
+    [],
+  );
 
+  // Load menu from MongoDB.
   useEffect(() => {
+    let cancelled = false;
+
     async function loadMenu() {
       try {
-        setLoading(true);
-        setError("");
-
-        const response = await fetch("/api/menu");
+        const response = await fetch("/api/menu", {
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           throw new Error("Failed to fetch menu.");
@@ -74,10 +81,6 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
           throw new Error(result.message || "Failed to fetch menu.");
         }
 
-        /*
-         * Convert database/API category shape
-         * into the reusable UI MenuCategory shape.
-         */
         const mappedCategories: MenuCategory[] = result.data.categories.map(
           (category) => ({
             id: category._id,
@@ -88,37 +91,46 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
           }),
         );
 
-        /*
-         * Convert database/API item shape
-         * into the reusable UI MenuItem shape.
-         */
-        const mappedItems: MenuItem[] = result.data.items.map((item) => ({
-          id: item._id,
-          categoryId: item.category._id,
-          name: item.name,
-          description: item.description,
-          price: item.price,
-          image: item.image,
-          featured: item.isFeatured,
-          available: item.isAvailable,
-        }));
+        const mappedItems: MenuItem[] = result.data.items
+          .filter((item) => item.category?._id)
+          .map((item) => ({
+            id: item._id,
+            categoryId: item.category._id,
+            name: item.name,
+            description: item.description,
+            price: item.price,
+            image: item.image,
+            featured: item.isFeatured,
+            available: item.isAvailable,
+          }));
 
-        setCategories(mappedCategories);
-        setItems(mappedItems);
+        if (!cancelled) {
+          setCategories(mappedCategories);
+          setItems(mappedItems);
+        }
       } catch (error) {
         console.error("Menu loading error:", error);
 
-        setError(
-          error instanceof Error ? error.message : "Unable to load menu.",
-        );
+        if (!cancelled) {
+          setError(
+            error instanceof Error ? error.message : "Unable to load menu.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     loadMenu();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  // Add item to cart.
   const addToCart = (item: MenuItem) => {
     setCart((current) => {
       const existing = current.find((cartItem) => cartItem.id === item.id);
@@ -144,22 +156,31 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     });
   };
 
-  // Increase quantity
+  // Increase quantity.
   const increaseQuantity = (itemId: string) => {
     setCart((current) =>
       current.map((item) =>
-        item.id === itemId ? { ...item, quantity: item.quantity + 1 } : item,
+        item.id === itemId
+          ? {
+              ...item,
+              quantity: item.quantity + 1,
+            }
+          : item,
       ),
     );
   };
 
-  // Decrease quantity
+  // Decrease quantity.
   const decreaseQuantity = (itemId: string) => {
     setCart((current) =>
       current.flatMap((item) => {
-        if (item.id !== itemId) return [item];
+        if (item.id !== itemId) {
+          return [item];
+        }
 
-        if (item.quantity <= 1) return [];
+        if (item.quantity <= 1) {
+          return [];
+        }
 
         return [
           {
@@ -171,9 +192,14 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     );
   };
 
-  // Remove item completely
+  // Remove item.
   const removeItem = (itemId: string) => {
     setCart((current) => current.filter((item) => item.id !== itemId));
+  };
+
+  // Clear entire cart.
+  const clearCart = () => {
+    setCart([]);
   };
 
   if (loading) {
@@ -201,12 +227,20 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
         <p className="mt-3 text-sm text-brand-muted">
           We could not load the menu right now. Please try again.
         </p>
+
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-6 rounded-full bg-brand-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-brand-bg"
+        >
+          Try Again
+        </button>
       </div>
     );
   }
 
   return (
-    <>
+    <div className="pb-28 sm:pb-10">
       <MenuGrid categories={categories} items={items} onAdd={addToCart} />
 
       <OrderCart
@@ -215,7 +249,8 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
         onIncrease={increaseQuantity}
         onDecrease={decreaseQuantity}
         onRemove={removeItem}
+        onClear={clearCart}
       />
-    </>
+    </div>
   );
 }

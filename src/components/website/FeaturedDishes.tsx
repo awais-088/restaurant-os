@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import type { FeaturedDish } from "@/types/content";
@@ -40,12 +40,11 @@ export default function FeaturedDishes({ dishes }: FeaturedDishesProps) {
                 {/* Dish Image */}
                 <div className="relative aspect-[4/5] overflow-hidden bg-brand-bg">
                   {dish.image ? (
-                    <Image
+                    <img
                       src={dish.image}
                       alt={dish.name}
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      className="object-cover transition duration-700 group-hover:scale-105"
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-brand-surface-light via-brand-surface to-brand-bg">
