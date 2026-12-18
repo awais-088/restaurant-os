@@ -7,15 +7,18 @@ type LocationProps = {
 };
 
 export default function Location({ restaurant }: LocationProps) {
+  const MUSA_PLACE_ID = "ChIJAx7CXgCnJTkRFNNFH85Ejss";
+
   const mapQuery =
     restaurant.latitude != null && restaurant.longitude != null
       ? `${restaurant.latitude},${restaurant.longitude}`
-      : restaurant.address || restaurant.name;
+      : `place_id:${MUSA_PLACE_ID}`;
 
   const mapsUrl =
     restaurant.googleMapsUrl ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      mapQuery,
+    )}`;
   const openingHours = restaurant.openingHours || [];
 
   return (
