@@ -8,59 +8,105 @@ type HeroProps = {
 
 export default function Hero({ restaurant }: HeroProps) {
   return (
-    <section className="relative isolate min-h-[100svh] overflow-hidden bg-brand-bg">
+    <section className="relative isolate flex min-h-[90svh] items-center overflow-hidden bg-brand-bg lg:min-h-screen">
+      {/* BACKGROUND IMAGE */}
+
       {restaurant.coverImage && (
         <div
-          className="absolute inset-0 -z-20 bg-cover bg-center"
+          className="absolute inset-0 -z-30 scale-[1.02] bg-cover bg-center transition-transform duration-[12000ms] ease-out hover:scale-105"
           style={{
             backgroundImage: `url("${restaurant.coverImage}")`,
           }}
         />
       )}
 
-      <div className="absolute inset-0 -z-10 bg-brand-bg/80" />
+      {/* DARK OVERLAYS */}
 
-      <div className="pointer-events-none absolute left-1/2 top-1/3 -z-10 size-[420px] -translate-x-1/2 rounded-full bg-brand-gold/10 blur-[120px]" />
+      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-black/65 via-black/55 to-brand-bg" />
 
-      <div className="pointer-events-none absolute inset-4 rounded-[28px] border border-brand-gold/10 sm:inset-6 lg:inset-8" />
+      <div className="absolute inset-0 -z-20 bg-gradient-to-r from-black/50 via-transparent to-black/20" />
 
-      <Container className="flex min-h-[100svh] items-center justify-center py-28">
-        <div className="relative max-w-4xl text-center">
-          <div className="mb-7 flex items-center justify-center gap-4">
-            <span className="h-px w-10 bg-brand-gold/50 sm:w-16" />
+      {/* GOLD AMBIENT LIGHT */}
 
-            <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-brand-gold sm:text-xs">
+      <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-[450px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/[0.07] blur-[130px]" />
+
+      {/* FRAME */}
+
+      <div className="pointer-events-none absolute inset-4 rounded-2xl border border-white/10 sm:inset-6 lg:inset-8" />
+
+      {/* CONTENT */}
+
+      <Container className="relative py-32 sm:py-36 lg:py-40">
+        <div className="mx-auto max-w-5xl text-center">
+          {/* EYEBROW */}
+
+          <div className="mb-8 flex items-center justify-center gap-4">
+            <span className="h-px w-8 bg-brand-gold/70 sm:w-14" />
+
+            <span className="text-[9px] font-semibold uppercase tracking-[0.35em] text-brand-gold sm:text-[11px]">
               {restaurant.tagline || "A Taste Worth Gathering For"}
             </span>
 
-            <span className="h-px w-10 bg-brand-gold/50 sm:w-16" />
+            <span className="h-px w-8 bg-brand-gold/70 sm:w-14" />
           </div>
 
-          <p className="mb-3 font-display text-lg text-brand-gold sm:text-xl">
+          {/* WELCOME */}
+
+          <p className="mb-5 font-display text-lg text-brand-ivory/80 sm:text-xl">
             Welcome to
           </p>
 
-          <h1 className="font-display text-[3.5rem] font-medium leading-[0.95] tracking-[-0.04em] text-brand-ivory sm:text-[6rem] lg:text-[8rem]">
+          {/* RESTAURANT NAME */}
+
+          <h1 className="mx-auto max-w-5xl text-balance font-display text-5xl font-medium leading-[1.05] tracking-[-0.035em] text-brand-ivory sm:text-7xl lg:text-[6.5rem]">
             {restaurant.name}
           </h1>
 
-          <p className="mx-auto mt-7 max-w-xl text-sm leading-7 text-brand-muted sm:text-base sm:leading-8">
+          {/* DESCRIPTION */}
+
+          <p className="mx-auto mt-8 max-w-2xl text-sm leading-8 text-white/65 sm:text-base sm:leading-9">
             {restaurant.description}
           </p>
 
-          <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <Button href="/menu" className="px-9 py-4">
-              Explore Our Menu →
+          {/* CTA */}
+
+          <div className="mt-10 flex justify-center">
+            <Button
+              href="/menu"
+              className="min-w-48 px-9 py-4 shadow-xl shadow-brand-gold/10"
+            >
+              Explore Our Menu
+              <span className="ml-3">→</span>
             </Button>
           </div>
 
-          <div className="mt-12 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.25em] text-brand-muted">
-            <span>{restaurant.city || "Layyah"}</span>
-            <span className="h-1 w-1 rounded-full bg-brand-gold" />
-            <span>{restaurant.country || "Pakistan"}</span>
+          {/* LOCATION */}
+
+          <div className="mt-14 flex items-center justify-center gap-3 text-[9px] font-medium uppercase tracking-[0.25em] text-white/50 sm:text-[10px]">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+
+            <span>
+              {[restaurant.city, restaurant.country]
+                .filter(Boolean)
+                .join(", ") || "Layyah, Pakistan"}
+            </span>
           </div>
         </div>
       </Container>
+
+      {/* BOTTOM DECORATIVE LINE */}
+
+      <div className="absolute bottom-0 left-1/2 h-16 w-px -translate-x-1/2 bg-gradient-to-b from-brand-gold/50 to-transparent" />
     </section>
   );
 }
