@@ -61,16 +61,16 @@ export default function Hero({ restaurant }: HeroProps) {
 
           {/* CTA BUTTONS */}
           <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
-            {/* PRIMARY ORDER BUTTON */}
+            {/* DIRECT ORDERING */}
             <Button
-              href="/menu"
+              href="/menu#menu-items"
               className="min-h-14 min-w-48 justify-center px-9 py-4 shadow-xl shadow-brand-gold/20 transition duration-300 hover:-translate-y-1"
             >
               Order Now
               <span className="ml-3">→</span>
             </Button>
 
-            {/* SECONDARY MENU BUTTON */}
+            {/* BROWSE MENU */}
             <Button
               href="/menu"
               variant="secondary"

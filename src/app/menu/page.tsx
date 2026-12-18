@@ -108,7 +108,7 @@ export default async function MenuPage() {
 
         {/* MENU EXPERIENCE */}
 
-        <section className="py-16 sm:py-24">
+        <section id="menu-items" className="scroll-mt-24 py-16 sm:py-24">
           <Container>
             <MenuExperience whatsapp={restaurant.whatsapp} />
           </Container>
