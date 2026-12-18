@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import type { GalleryItem } from "@/types/content";
@@ -11,58 +13,78 @@ export default function GalleryPreview({ items }: GalleryPreviewProps) {
   return (
     <section className="bg-brand-surface py-24 sm:py-32">
       <Container>
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+        {/* HEADER */}
+
+        <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading
             eyebrow="A Glimpse Inside"
-            title="Come hungry. Leave with a memory."
+            title="Moments worth sharing."
+            description="Take a look at the food, atmosphere and experiences that make MUSA special."
           />
 
           <Link
             href="/gallery"
-            className="w-fit text-xs font-bold uppercase tracking-[0.2em] text-brand-gold hover:text-brand-gold-light"
+            className="group inline-flex w-fit items-center gap-3 border-b border-brand-gold/40 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold transition hover:border-brand-gold"
           >
-            View Gallery ↗
+            View All Photos
+            <span className="transition-transform duration-300 group-hover:translate-x-1">
+              →
+            </span>
           </Link>
         </div>
 
-        <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {items.map((item, index) => (
-            <div
-              key={item.id}
-              className={`group relative overflow-hidden rounded-2xl border border-white/5 bg-brand-bg ${
-                index === 1 ? "lg:translate-y-8" : ""
-              }`}
-            >
-              <div className="relative aspect-[3/4] overflow-hidden">
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_30%,rgba(201,164,92,0.12),transparent_50%)]">
-                    <span className="font-display text-5xl text-brand-gold/20">
-                      M
-                    </span>
+        {/* GALLERY */}
+
+        {items.length > 0 ? (
+          <div className="mt-14 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {items.map((item) => (
+              <article key={item.id} className="group min-w-0">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-brand-bg sm:rounded-2xl">
+                  {item.image ? (
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 25vw"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_center,rgba(201,164,92,0.12),transparent_65%)]">
+                      <span className="font-display text-5xl text-brand-gold/25">
+                        M
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100" />
+
+                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
+                    {item.category && (
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.2em] text-brand-gold sm:text-[9px]">
+                        {item.category}
+                      </p>
+                    )}
+
+                    <h3 className="mt-1 font-display text-base text-white sm:text-xl">
+                      {item.title}
+                    </h3>
                   </div>
-                )}
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-
-                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-                  <span className="text-[8px] uppercase tracking-[0.25em] text-brand-gold">
-                    {item.category}
-                  </span>
-
-                  <h3 className="mt-1 font-display text-xl text-brand-ivory sm:text-2xl">
-                    {item.title}
-                  </h3>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-14 border-y border-white/10 py-16 text-center">
+            <p className="font-display text-2xl text-brand-ivory">
+              Our gallery is growing.
+            </p>
+
+            <p className="mt-3 text-sm text-brand-muted">
+              Restaurant photographs will appear here soon.
+            </p>
+          </div>
+        )}
       </Container>
     </section>
   );
