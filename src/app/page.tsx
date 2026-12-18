@@ -19,6 +19,7 @@ import { connectDB } from "@/lib/mongodb";
 import Deal from "@/models/Deal";
 import Gallery from "@/models/Gallery";
 import MenuItem from "@/models/MenuItem";
+import MenuCategory from "@/models/MenuCategory";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,11 @@ export default async function Home() {
       isAvailable: true,
       isFeatured: true,
     })
-      .populate("category", "name")
+      .populate({
+        path: "category",
+        model: MenuCategory,
+        select: "name",
+      })
       .sort({
         sortOrder: 1,
         createdAt: -1,
