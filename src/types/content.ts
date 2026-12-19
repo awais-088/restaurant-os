@@ -61,5 +61,6 @@ export type Review = {
 
 export type CartItem = MenuItem & {
   quantity: number;
+  cartKey: string;
   selectedVariation?: MenuVariation;
 };

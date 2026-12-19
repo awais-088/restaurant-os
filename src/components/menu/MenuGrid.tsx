@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 
 import MenuCard from "./MenuCard";
 
-import type { MenuCategory, MenuItem } from "@/types/content";
+import type { MenuCategory, MenuItem, MenuVariation } from "@/types/content";
 
 type MenuGridProps = {
   categories: MenuCategory[];
   items: MenuItem[];
-  onAdd: (item: MenuItem) => void;
+  onAdd: (item: MenuItem, variation?: MenuVariation) => void;
 };
 
 export default function MenuGrid({ categories, items, onAdd }: MenuGridProps) {
@@ -34,8 +34,6 @@ export default function MenuGrid({ categories, items, onAdd }: MenuGridProps) {
 
   return (
     <div>
-      {/* MENU TOOLBAR */}
-
       <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-brand-gold">
@@ -72,8 +70,6 @@ export default function MenuGrid({ categories, items, onAdd }: MenuGridProps) {
         </div>
       </div>
 
-      {/* CATEGORY NAVIGATION */}
-
       <div className="border-y border-white/10 py-5">
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
@@ -107,8 +103,6 @@ export default function MenuGrid({ categories, items, onAdd }: MenuGridProps) {
         </div>
       </div>
 
-      {/* RESULTS INFORMATION */}
-
       <div className="mb-7 mt-9 flex items-center justify-between gap-4">
         <p className="text-xs text-brand-muted">
           Showing{" "}
@@ -131,8 +125,6 @@ export default function MenuGrid({ categories, items, onAdd }: MenuGridProps) {
           </button>
         )}
       </div>
-
-      {/* MENU GRID */}
 
       {filteredItems.length > 0 ? (
         <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">

@@ -7,7 +7,12 @@ import { useLocalStorageState } from "@/hooks/useLocalStorageState";
 import MenuGrid from "./MenuGrid";
 import OrderCart from "./OrderCart";
 
-import type { CartItem, MenuCategory, MenuItem } from "@/types/content";
+import type {
+  CartItem,
+  MenuCategory,
+  MenuItem,
+  MenuVariation,
+} from "@/types/content";
 
 type MenuExperienceProps = {
   whatsapp?: string;
@@ -22,12 +27,19 @@ type MenuApiCategory = {
   isActive: boolean;
 };
 
+type MenuApiVariation = {
+  name: string;
+  price: number;
+  sortOrder?: number;
+};
+
 type MenuApiItem = {
   _id: string;
   name: string;
   slug: string;
   description?: string;
   price: number;
+  variations?: MenuApiVariation[];
   image?: string;
   isAvailable: boolean;
   isFeatured: boolean;
@@ -48,6 +60,12 @@ type MenuApiResponse = {
   message?: string;
 };
 
+function getCartKey(itemId: string, variation?: MenuVariation) {
+  if (!variation) return itemId;
+
+  return `${itemId}::${variation.name.trim().toLowerCase()}`;
+}
+
 export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [items, setItems] = useState<MenuItem[]>([]);
@@ -55,13 +73,11 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Persistent shopping cart.
   const [cart, setCart] = useLocalStorageState<CartItem[]>(
     "musa-shopping-cart-v1",
     [],
   );
 
-  // Load menu from MongoDB.
   useEffect(() => {
     let cancelled = false;
 
@@ -99,6 +115,11 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
             name: item.name,
             description: item.description,
             price: item.price,
+            variations: (item.variations || []).map((variation) => ({
+              name: variation.name,
+              price: variation.price,
+              sortOrder: variation.sortOrder ?? 0,
+            })),
             image: item.image,
             featured: item.isFeatured,
             available: item.isAvailable,
@@ -130,14 +151,26 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     };
   }, []);
 
-  // Add item to cart.
-  const addToCart = (item: MenuItem) => {
+  // Add a dish and its selected variation to the cart.
+  const addToCart = (item: MenuItem, variation?: MenuVariation) => {
+    const cartKey = getCartKey(item.id, variation);
+
+    const selectedItem: CartItem = {
+      ...item,
+      price: variation?.price ?? item.price,
+      quantity: 1,
+      cartKey,
+      selectedVariation: variation,
+    };
+
     setCart((current) => {
-      const existing = current.find((cartItem) => cartItem.id === item.id);
+      const existing = current.find(
+        (cartItem) => (cartItem.cartKey || cartItem.id) === cartKey,
+      );
 
       if (existing) {
         return current.map((cartItem) =>
-          cartItem.id === item.id
+          (cartItem.cartKey || cartItem.id) === cartKey
             ? {
                 ...cartItem,
                 quantity: cartItem.quantity + 1,
@@ -146,21 +179,15 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
         );
       }
 
-      return [
-        ...current,
-        {
-          ...item,
-          quantity: 1,
-        },
-      ];
+      return [...current, selectedItem];
     });
   };
 
-  // Increase quantity.
-  const increaseQuantity = (itemId: string) => {
+  // Increase quantity by cart line key.
+  const increaseQuantity = (cartKey: string) => {
     setCart((current) =>
       current.map((item) =>
-        item.id === itemId
+        (item.cartKey || item.id) === cartKey
           ? {
               ...item,
               quantity: item.quantity + 1,
@@ -170,11 +197,11 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     );
   };
 
-  // Decrease quantity.
-  const decreaseQuantity = (itemId: string) => {
+  // Decrease quantity by cart line key.
+  const decreaseQuantity = (cartKey: string) => {
     setCart((current) =>
       current.flatMap((item) => {
-        if (item.id !== itemId) {
+        if ((item.cartKey || item.id) !== cartKey) {
           return [item];
         }
 
@@ -192,12 +219,13 @@ export default function MenuExperience({ whatsapp }: MenuExperienceProps) {
     );
   };
 
-  // Remove item.
-  const removeItem = (itemId: string) => {
-    setCart((current) => current.filter((item) => item.id !== itemId));
+  // Remove one cart line.
+  const removeItem = (cartKey: string) => {
+    setCart((current) =>
+      current.filter((item) => (item.cartKey || item.id) !== cartKey),
+    );
   };
 
-  // Clear entire cart.
   const clearCart = () => {
     setCart([]);
   };

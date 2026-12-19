@@ -9,9 +9,9 @@ import { useLocalStorageState } from "@/hooks/useLocalStorageState";
 type OrderCartProps = {
   items: CartItem[];
   whatsapp?: string;
-  onIncrease: (itemId: string) => void;
-  onDecrease: (itemId: string) => void;
-  onRemove: (itemId: string) => void;
+  onIncrease: (cartKey: string) => void;
+  onDecrease: (cartKey: string) => void;
+  onRemove: (cartKey: string) => void;
   onClear: () => void;
 };
 
@@ -31,6 +31,10 @@ const emptyDetails: CheckoutDetails = {
   notes: "",
 };
 
+function getItemKey(item: CartItem) {
+  return item.cartKey || item.id;
+}
+
 export default function OrderCart({
   items,
   whatsapp,
@@ -40,10 +44,8 @@ export default function OrderCart({
   onClear,
 }: OrderCartProps) {
   const [isOpen, setIsOpen] = useState(false);
-
   const [step, setStep] = useState<"cart" | "details" | "review">("cart");
 
-  // Persistent customer details.
   const [details, setDetails] = useLocalStorageState<CheckoutDetails>(
     STORAGE_KEY,
     emptyDetails,
@@ -58,7 +60,6 @@ export default function OrderCart({
     0,
   );
 
-  // Update customer details.
   const updateDetails = (field: keyof CheckoutDetails, value: string) => {
     setDetails((current) => ({
       ...current,
@@ -66,7 +67,6 @@ export default function OrderCart({
     }));
   };
 
-  // Validate checkout details.
   const goToCheckout = () => {
     setError("");
 
@@ -85,16 +85,25 @@ export default function OrderCart({
     setStep("review");
   };
 
-  // Build WhatsApp order message.
+  // Build WhatsApp order message with selected variation and price.
   const orderMessage = [
     "Assalam-o-Alaikum MUSA Cafe & Restaurant!",
     "",
     "I would like to place the following order:",
     "",
-    ...items.map(
-      (item, index) =>
-        `${index + 1}. ${item.name}\n   Quantity: ${item.quantity}\n   Unit Price: Rs. ${item.price.toLocaleString()}\n   Subtotal: Rs. ${(item.price * item.quantity).toLocaleString()}`,
-    ),
+    ...items.map((item, index) => {
+      const variationName = item.selectedVariation?.name;
+
+      return [
+        `${index + 1}. ${item.name}`,
+        variationName ? `   Size / Portion: ${variationName}` : "",
+        `   Quantity: ${item.quantity}`,
+        `   Unit Price: Rs. ${item.price.toLocaleString()}`,
+        `   Subtotal: Rs. ${(item.price * item.quantity).toLocaleString()}`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }),
     "",
     "--------------------------",
     `Total Items: ${totalItems}`,
@@ -118,7 +127,6 @@ export default function OrderCart({
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(orderMessage)}`
     : "";
 
-  // Hide cart when empty.
   if (items.length === 0) {
     return null;
   }
@@ -214,62 +222,72 @@ export default function OrderCart({
                     </button>
                   </div>
 
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-white/10 bg-brand-surface p-3"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h4 className="font-display text-lg text-brand-ivory">
-                            {item.name}
-                          </h4>
+                  {items.map((item) => {
+                    const itemKey = getItemKey(item);
 
-                          <p className="mt-1 text-xs text-brand-muted">
-                            Rs. {item.price.toLocaleString()} each
-                          </p>
-                        </div>
+                    return (
+                      <div
+                        key={itemKey}
+                        className="rounded-xl border border-white/10 bg-brand-surface p-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h4 className="font-display text-lg text-brand-ivory">
+                              {item.name}
+                            </h4>
 
-                        <button
-                          type="button"
-                          onClick={() => onRemove(item.id)}
-                          className="text-xs text-red-400 hover:text-red-300"
-                        >
-                          Remove
-                        </button>
-                      </div>
+                            {item.selectedVariation && (
+                              <p className="mt-1 text-xs font-semibold text-brand-gold">
+                                {item.selectedVariation.name}
+                              </p>
+                            )}
 
-                      <div className="mt-3 flex items-center justify-between">
-                        <div className="flex items-center gap-3 rounded-full border border-brand-gold/20 px-2 py-1">
+                            <p className="mt-1 text-xs text-brand-muted">
+                              Rs. {item.price.toLocaleString()} each
+                            </p>
+                          </div>
+
                           <button
                             type="button"
-                            onClick={() => onDecrease(item.id)}
-                            aria-label={`Decrease ${item.name}`}
-                            className="h-8 w-8 text-lg text-brand-gold"
+                            onClick={() => onRemove(itemKey)}
+                            className="text-xs text-red-400 hover:text-red-300"
                           >
-                            −
+                            Remove
                           </button>
+                        </div>
 
-                          <span className="min-w-5 text-center text-sm text-brand-ivory">
-                            {item.quantity}
+                        <div className="mt-3 flex items-center justify-between">
+                          <div className="flex items-center gap-3 rounded-full border border-brand-gold/20 px-2 py-1">
+                            <button
+                              type="button"
+                              onClick={() => onDecrease(itemKey)}
+                              aria-label={`Decrease ${item.name}`}
+                              className="h-8 w-8 text-lg text-brand-gold"
+                            >
+                              −
+                            </button>
+
+                            <span className="min-w-5 text-center text-sm text-brand-ivory">
+                              {item.quantity}
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() => onIncrease(itemKey)}
+                              aria-label={`Increase ${item.name}`}
+                              className="h-8 w-8 text-lg text-brand-gold"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <span className="text-sm font-semibold text-brand-gold">
+                            Rs. {(item.price * item.quantity).toLocaleString()}
                           </span>
-
-                          <button
-                            type="button"
-                            onClick={() => onIncrease(item.id)}
-                            aria-label={`Increase ${item.name}`}
-                            className="h-8 w-8 text-lg text-brand-gold"
-                          >
-                            +
-                          </button>
                         </div>
-
-                        <span className="text-sm font-semibold text-brand-gold">
-                          Rs. {(item.price * item.quantity).toLocaleString()}
-                        </span>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -372,13 +390,19 @@ export default function OrderCart({
                   <div className="rounded-xl border border-white/10 bg-brand-surface p-4">
                     {items.map((item) => (
                       <div
-                        key={item.id}
+                        key={getItemKey(item)}
                         className="flex justify-between gap-3 border-b border-white/5 py-2 last:border-0"
                       >
                         <div>
                           <p className="text-sm text-brand-ivory">
                             {item.name}
                           </p>
+
+                          {item.selectedVariation && (
+                            <p className="text-xs text-brand-gold">
+                              {item.selectedVariation.name}
+                            </p>
+                          )}
 
                           <p className="text-xs text-brand-muted">
                             × {item.quantity}
