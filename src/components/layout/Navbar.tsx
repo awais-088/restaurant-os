@@ -14,10 +14,11 @@ export default function Navbar({ restaurant }: NavbarProps) {
     <header className="fixed inset-x-0 top-0 z-50">
       <div className="border-b border-white/5 bg-brand-bg/80 backdrop-blur-xl">
         <Container>
-          <nav className="flex h-[76px] items-center justify-between">
+          <nav className="flex h-[76px] items-center justify-between gap-3">
+            {/* LOGO + RESTAURANT NAME */}
             <Link
               href="/"
-              className="group flex items-center gap-3"
+              className="group flex min-w-0 flex-1 items-center gap-2 sm:gap-3"
               aria-label={`${restaurant.name} home`}
             >
               {restaurant.logo ? (
@@ -27,27 +28,29 @@ export default function Navbar({ restaurant }: NavbarProps) {
                   width={44}
                   height={44}
                   unoptimized
-                  className="size-11 rounded-full object-contain"
+                  className="size-10 shrink-0 rounded-full object-contain sm:size-11"
                 />
               ) : (
-                <div className="flex size-10 items-center justify-center rounded-full border border-brand-gold/40">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand-gold/40">
                   <span className="font-display text-xl text-brand-gold">
                     {restaurant.name.charAt(0)}
                   </span>
                 </div>
               )}
 
-              <div className="hidden sm:block">
-                <p className="font-display text-xl leading-none text-brand-ivory">
+              {/* ALWAYS VISIBLE ON MOBILE AND DESKTOP */}
+              <div className="min-w-0">
+                <p className="truncate font-display text-base leading-tight text-brand-ivory sm:text-xl">
                   {restaurant.name}
                 </p>
 
-                <p className="mt-1 text-[8px] uppercase tracking-[0.3em] text-brand-muted">
+                <p className="mt-1 truncate text-[7px] uppercase tracking-[0.18em] text-brand-muted sm:text-[8px] sm:tracking-[0.3em]">
                   {restaurant.tagline || "Cafe & Restaurant"}
                 </p>
               </div>
             </Link>
 
+            {/* DESKTOP NAVIGATION */}
             <div className="hidden items-center gap-8 lg:flex">
               <Link
                 href="/"
@@ -92,10 +95,13 @@ export default function Navbar({ restaurant }: NavbarProps) {
               </Link>
             </div>
 
-            <MobileMenu
-              restaurantName={restaurant.name}
-              whatsapp={restaurant.whatsapp}
-            />
+            {/* MOBILE MENU */}
+            <div className="shrink-0">
+              <MobileMenu
+                restaurantName={restaurant.name}
+                whatsapp={restaurant.whatsapp}
+              />
+            </div>
           </nav>
         </Container>
       </div>
